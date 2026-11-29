@@ -1,5 +1,4 @@
-# The comments follow Rasmussen and Williams (2006), Gaussian Processes for Machine Learning
-# (R&W), chapters 2, 4 and 5.
+
 
 import math
 
@@ -21,11 +20,6 @@ def apply_scaler(X, means, sds):
     return (X - means) / sds
 
 
-# Distance between two runs, measured in length scales  [R&W, section 4.2]
-#     r^2 = sum_d (x_d - x'_d)^2 / l_d^2
-# - one length scale l_d per setting (ARD), or one shared by all settings
-# - a long length scale means the setting can change a lot before the result changes,
-#   so a setting with a very long length scale barely matters
 def squared_distances(A, B, length_scales):
     A = A / length_scales
     B = B / length_scales
@@ -33,14 +27,7 @@ def squared_distances(A, B, length_scales):
     return sq.clamp_min(0.0)
 
 
-# Kernel: how alike the results of two runs should be, from their distance  [R&W, section 4.2]
-#     rbf:       k(r) = s^2 exp(-r^2 / 2)
-#     matern32:  k(r) = s^2 (1 + sqrt(3) r) exp(-sqrt(3) r)
-#     matern52:  k(r) = s^2 (1 + sqrt(5) r + 5 r^2 / 3) exp(-sqrt(5) r)
-# where s^2 = signal variance (how far the results swing around their mean)
-# - all three give s^2 for two runs with the same settings and fall towards 0 as the runs get
-#   further apart
-# - rbf is the smoothest; the Matern kernels allow rougher changes
+
 def kernel(sq, signal, kind):
     if kind == "rbf":
         return signal * torch.exp(-0.5 * sq)
@@ -64,15 +51,7 @@ def unpack(log_params):
     return length_scales, signal, noise
 
 
-# Log marginal likelihood: how likely the training targets are under the model  [R&W, eq. 2.30]
-#     log p(y | X) = -1/2 y^T (K + n^2 I)^-1 y - 1/2 log |K + n^2 I| - N/2 log 2 pi
-# where K = the kernel between every pair of training runs, n^2 = noise variance
-# - first term: how well the model fits the targets
-# - second term: a penalty for a model that is too flexible
-# - noise: two runs with the same settings and different seeds reach 95 at different steps,
-#   and the noise term is the part of the result the settings cannot explain
-# Computed with a Cholesky factor L of K + n^2 I  [R&W, algorithm 2.1]
-#     log |K + n^2 I| = 2 sum_i log L_ii
+
 def negative_log_likelihood(log_params, X, y, kind):
     length_scales, signal, noise = unpack(log_params)
     K = kernel(squared_distances(X, X, length_scales), signal, kind)
@@ -84,11 +63,7 @@ def negative_log_likelihood(log_params, X, y, kind):
     return fit + complexity + 0.5 * X.shape[0] * math.log(2 * math.pi)
 
 
-# Learning the kernel's settings  [R&W, section 5.4.1]
-# - the length scales, the signal variance and the noise variance are chosen to maximize the
-#   log marginal likelihood on the training runs, so they need no cross-validation
-# - they are kept as logs, so they stay positive whatever step the optimizer takes
-# - torch works out the gradient, and L-BFGS takes the steps
+
 def fit_hyperparameters(X, y, kind, ard, steps):
     d = X.shape[1] if ard else 1
     log_params = torch.zeros(d + 2, dtype=X.dtype)
@@ -126,14 +101,7 @@ def train_gpr(rows, targets, kind="matern52", ard=True, steps=200):
             "x_means": x_means, "x_sds": x_sds, "y_means": y_means, "y_sds": y_sds}
 
 
-# Prediction  [R&W, algorithm 2.1]
-#     mean = k*^T (K + n^2 I)^-1 y
-#     var  = k(x*, x*) - k*^T (K + n^2 I)^-1 k* + n^2
-# where k* = the kernel between the new run and every training run
-# - the mean is a weighted sum of the training targets: runs with settings close to the new
-#   run count the most
-# - the variance is small near many training runs and grows far from them; adding n^2 makes
-#   it the spread of a new run's result, not only of the mean
+
 def predict(model, rows, return_std=False):
     X = apply_scaler(torch.tensor(rows, dtype=torch.float64), model["x_means"], model["x_sds"])
     length_scales, signal, noise = unpack(model["log_params"])
