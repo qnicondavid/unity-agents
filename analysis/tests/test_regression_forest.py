@@ -58,6 +58,16 @@ def test_tree_max_depth():
     assert get_depth(tree) <= 2
 
 
+def test_tree_with_identical_feature_values():
+    rows = [[1.0], [1.0]]
+    targets = [2.0, 4.0]
+
+    tree = build_tree(rows, targets, [0], m=1, rng=random.Random(1),
+                     max_depth=5, min_leaf=1)
+
+    assert tree == {"label": 3.0}
+
+
 def test_forest_creation():
     rows = [[float(i)] for i in range(20)]
     targets = [float(i) * 2.0 for i in range(20)]
@@ -81,6 +91,12 @@ def test_forest_prediction():
     assert 5.0 < pred < 15.0
 
 
+def test_forest_prediction_averages_trees():
+    forest = [{"label": 2.0}, {"label": 6.0}]
+
+    assert predict_forest(forest, [1.0]) == 4.0
+
+
 def test_forest_reproduces_with_seed():
     rows = [[float(i), float(i*0.5)] for i in range(20)]
     targets = [float(i) for i in range(20)]
@@ -90,7 +106,7 @@ def test_forest_reproduces_with_seed():
     f2 = build_forest(rows, targets, n_trees=5, m=2, max_depth=5,
                      min_leaf=1, sampling="split", seed=1)
     
-    assert len(f1) == len(f2)
+    assert f1 == f2
 
 
 def test_forest_monotonic_on_linear_data():

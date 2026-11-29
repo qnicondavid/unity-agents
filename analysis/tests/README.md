@@ -18,7 +18,7 @@ python -m pytest analysis/tests/test_mlp.py -v
 
 ## What's Tested
 
-1. Regression Forest - Variance calculation, split selection, tree/forest construction, predictions, determinism with seeds, and multivariate data.
+1. Regression Forest - Variance calculation, split selection, tree/forest construction,  prediction averaging, determinism with seeds, and multivariate data.
 
 2. MLP - Data scaling, network architecture, loss computation, training, predictions, learning on linear data, and validation.
 

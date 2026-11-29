@@ -88,6 +88,20 @@ def test_predict_shape():
     assert len(predictions) == 2
 
 
+def test_mlp_reproduces_with_seed():
+    rows = [[float(i)] for i in range(20)]
+    targets = [float(i * 2) for i in range(20)]
+
+    trained1 = train_network(rows, targets, hidden_sizes=[32], lr=0.1,
+                             batch_size=4, epochs=3, seed=1, dropout=0.2)
+    trained2 = train_network(rows, targets, hidden_sizes=[32], lr=0.1,
+                             batch_size=4, epochs=3, seed=1, dropout=0.2)
+
+    assert predict(trained1, [[5.0], [10.0]]) == pytest.approx(
+        predict(trained2, [[5.0], [10.0]])
+    )
+
+
 def test_mlp_on_linear_data():
     rows = [[float(i)] for i in range(30)]
     targets = [float(i * 2 + 1) for i in range(30)]
